@@ -1,4 +1,8 @@
--- Otel Rezervasyon ve Konaklama Yönetim Sistemi
--- Veritabanı tabloları bu dosyada oluşturulacaktır.
-CREATE DATABASE OtelRezervasyon;
+IF DB_ID(N'OtelRezervasyon') IS NULL
+BEGIN
+    EXEC(N'CREATE DATABASE OtelRezervasyon');
+END
+GO
+
 USE OtelRezervasyon;
+GO
