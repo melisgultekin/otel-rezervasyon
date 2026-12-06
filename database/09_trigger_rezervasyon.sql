@@ -1,5 +1,7 @@
 USE OtelRezervasyon;
 GO
+ DROP TRIGGER IF EXISTS dbo.trg_Rezervasyon_CakismaKontrol;
+GO
 
 CREATE OR ALTER TRIGGER TR_Rezervasyon_Cakisma
 ON dbo.Rezervasyon
