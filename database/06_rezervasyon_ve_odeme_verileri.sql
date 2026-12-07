@@ -126,3 +126,59 @@ WHERE R.OdaID BETWEEN 11 AND 20
   AND R.Durum = N'Tamamlandi'
   AND NOT EXISTS (SELECT 1 FROM Odeme P WHERE P.KonaklamaID = K.KonaklamaID);
 GO
+
+;WITH OdaUcretleri AS
+(
+    SELECT K.KonaklamaID,
+        SUM(
+            DATEDIFF(day,
+                CASE
+                    WHEN R.GirisTarihi > S.BaslangicTarihi
+                    THEN R.GirisTarihi
+                    ELSE S.BaslangicTarihi
+                END,
+                CASE
+                    WHEN R.CikisTarihi < S.BitisTarihi
+                    THEN R.CikisTarihi
+                    ELSE S.BitisTarihi
+                END
+            ) * S.GecelikFiyat
+        ) AS OdaTutari
+    FROM Konaklama K
+    JOIN Rezervasyon R
+        ON R.RezervasyonID = K.RezervasyonID
+    JOIN Oda O ON O.OdaID = R.OdaID
+    JOIN SezonFiyati S
+        ON S.OdaTipiID = O.OdaTipiID
+        AND S.BaslangicTarihi < R.CikisTarihi
+        AND S.BitisTarihi > R.GirisTarihi
+    WHERE R.Durum = N'Tamamlandi'
+      AND R.GirisTarihi >= '2025-01-01'
+      AND R.CikisTarihi <= '2026-01-01'
+    GROUP BY K.KonaklamaID
+),
+HizmetUcretleri AS
+(
+    SELECT KH.KonaklamaID,
+        SUM(KH.Adet * EH.BirimFiyat) AS EkHizmetTutari
+    FROM KonaklamaHizmeti KH
+    JOIN EkHizmet EH
+        ON EH.EkHizmetID = KH.EkHizmetID
+    GROUP BY KH.KonaklamaID
+)
+UPDATE P
+SET P.Tutar = O.OdaTutari
+    + ISNULL(H.EkHizmetTutari, 0)
+FROM Odeme P
+JOIN OdaUcretleri O
+    ON O.KonaklamaID = P.KonaklamaID
+LEFT JOIN HizmetUcretleri H
+    ON H.KonaklamaID = P.KonaklamaID
+WHERE P.Tutar <> O.OdaTutari
+    + ISNULL(H.EkHizmetTutari, 0)
+AND (
+    SELECT COUNT(*)
+    FROM Odeme P2
+    WHERE P2.KonaklamaID = P.KonaklamaID
+) = 1;
+GO
