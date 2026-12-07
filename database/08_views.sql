@@ -12,8 +12,11 @@ SELECT R.RezervasyonID, M.Ad, M.Soyad, M.Telefon,
 FROM Rezervasyon R
 JOIN Misafir M ON M.MisafirID = R.MisafirID
 JOIN Oda O ON O.OdaID = R.OdaID
-WHERE R.GirisTarihi = CONVERT(date, GETDATE())
-   OR R.CikisTarihi = CONVERT(date, GETDATE());
+WHERE (
+    R.GirisTarihi = CONVERT(date, GETDATE())
+    OR R.CikisTarihi = CONVERT(date, GETDATE())
+)
+AND R.Durum <> N'Iptal';
 GO
 
 CREATE OR ALTER VIEW vw_OdaDurumSonTemizlik
