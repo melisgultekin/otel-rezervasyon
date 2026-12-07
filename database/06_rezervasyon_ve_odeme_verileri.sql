@@ -182,3 +182,11 @@ AND (
     WHERE P2.KonaklamaID = P.KonaklamaID
 ) = 1;
 GO
+
+UPDATE R
+SET R.KisiSayisi = OT.Kapasite
+FROM Rezervasyon R
+JOIN Oda O ON R.OdaID = O.OdaID
+JOIN OdaTipi OT ON O.OdaTipiID = OT.OdaTipiID
+WHERE R.KisiSayisi > OT.Kapasite;
+GO
