@@ -1,28 +1,30 @@
-package com.otel.rezervasyon.controller;
+package com.otel.rezervasyon.service;
 
-import com.otel.rezervasyon.service.ViewService;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.stereotype.Service;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.List;
 import java.util.Map;
 
-@RestController
-@RequestMapping("/api/viewler")
-public class ViewController {
+@Service
+public class ViewService {
 
-    private final ViewService service;
+    private final JdbcTemplate jdbcTemplate;
 
-    public ViewController(ViewService service) {
-        this.service = service;
+    public ViewService(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
     }
 
-    @GetMapping("/bugun-giris-cikis")
     public List<Map<String, Object>> bugunGirisCikis() {
-        return service.bugunGirisCikis();
+
+        return jdbcTemplate.queryForList(
+                "SELECT * FROM dbo.vw_BugunGirisCikis");
     }
 
-    @GetMapping("/oda-durum-son-temizlik")
     public List<Map<String, Object>> odaDurumSonTemizlik() {
-        return service.odaDurumSonTemizlik();
+
+        return jdbcTemplate.queryForList(
+                "SELECT * FROM dbo.vw_OdaDurumSonTemizlik " +
+                "ORDER BY Kat, OdaNumarasi");
     }
 }
