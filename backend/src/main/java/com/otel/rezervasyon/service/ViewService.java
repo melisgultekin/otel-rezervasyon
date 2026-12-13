@@ -3,48 +3,26 @@ package com.otel.rezervasyon.service;
 import org.springframework.stereotype.Service;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import java.time.LocalDate;
-import java.sql.Date;
 import java.util.List;
 import java.util.Map;
 
 @Service
-public class ProcedureService {
+public class ViewService {
 
     private final JdbcTemplate jdbcTemplate;
 
-    public ProcedureService(JdbcTemplate jdbcTemplate) {
+    public ViewService(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    public List<Map<String, Object>> bosOdalar(
-            LocalDate girisTarihi,
-            LocalDate cikisTarihi,
-            Integer odaTipiId) {
-
-        if (girisTarihi == null || cikisTarihi == null
-                || !cikisTarihi.isAfter(girisTarihi)) {
-            throw new IllegalArgumentException("Gecersiz tarih araligi.");
-        }
-
+    public List<Map<String, Object>> bugunGirisCikis() {
         return jdbcTemplate.queryForList(
-                "EXEC dbo.sp_BosOdalar ?, ?, ?",
-                Date.valueOf(girisTarihi),
-                Date.valueOf(cikisTarihi),
-                odaTipiId);
+                "SELECT * FROM dbo.vw_BugunGirisCikis");
     }
 
-    public Map<String, Object> toplamTutar(Integer konaklamaId) {
-
-        return jdbcTemplate.queryForMap(
-                "EXEC dbo.sp_ToplamTutar ?",
-                konaklamaId);
-    }
-
-    public Map<String, Object> aylikRapor(Integer yil, Integer ay) {
-
-        return jdbcTemplate.queryForMap(
-                "EXEC dbo.sp_AylikRapor ?, ?",
-                yil, ay);
+    public List<Map<String, Object>> odaDurumSonTemizlik() {
+        return jdbcTemplate.queryForList(
+                "SELECT * FROM dbo.vw_OdaDurumSonTemizlik " +
+                "ORDER BY Kat, OdaNumarasi");
     }
 }
