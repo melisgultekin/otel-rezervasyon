@@ -132,3 +132,13 @@ SELECT OdaID, CASE WHEN OdaID % 2 = 0 THEN 3 ELSE 4 END,
        DATEADD(day, -OdaID, SYSDATETIME()), N'Tamamlandi'
 FROM Oda;
 GO
+
+GO
+
+-- Ornek kullanicilarin BCrypt test sifreleri
+-- Test sifresi: OtelTest123!
+
+UPDATE Kullanici
+SET SifreHash = '$2y$10$1sZkARxiW4EFqYMQ2zkHquVomnRriGWJ3Snupdu.l3ES3fxtSZZkK';
+
+GO
