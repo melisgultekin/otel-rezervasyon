@@ -1240,3 +1240,13 @@ WHERE object_id IN
 AND name IS NOT NULL
 ORDER BY TabloAdi, IndeksAdi;
 GO
+
+GO
+
+-- Ornek kullanicilarin BCrypt test sifreleri
+-- Test sifresi: OtelTest123!
+
+UPDATE Kullanici
+SET SifreHash = '$2y$10$1sZkARxiW4EFqYMQ2zkHquVomnRriGWJ3Snupdu.l3ES3fxtSZZkK';
+
+GO
