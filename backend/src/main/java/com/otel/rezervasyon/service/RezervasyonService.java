@@ -4,6 +4,8 @@ import com.otel.rezervasyon.entity.*;
 import com.otel.rezervasyon.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -17,17 +19,20 @@ public class RezervasyonService {
     private final MisafirRepository misafirRepository;
     private final OdaRepository odaRepository;
     private final KonaklamaRepository konaklamaRepository;
+    private final KullaniciRepository kullaniciRepository;
 
     public RezervasyonService(
             RezervasyonRepository repository,
             MisafirRepository misafirRepository,
             OdaRepository odaRepository,
-            KonaklamaRepository konaklamaRepository) {
+            KonaklamaRepository konaklamaRepository,
+            KullaniciRepository kullaniciRepository) {
 
         this.repository = repository;
         this.misafirRepository = misafirRepository;
         this.odaRepository = odaRepository;
         this.konaklamaRepository = konaklamaRepository;
+        this.kullaniciRepository = kullaniciRepository;
     }
 
     public List<Rezervasyon> listele() {
@@ -136,5 +141,53 @@ public class RezervasyonService {
         hedef.setGirisTarihi(kaynak.getGirisTarihi());
         hedef.setCikisTarihi(kaynak.getCikisTarihi());
         hedef.setKisiSayisi(kaynak.getKisiSayisi());
+    }
+
+    // Giris yapan misafiri bulma
+    private Misafir girisYapanMisafir(String eposta) {
+        Kullanici kullanici = kullaniciRepository
+                .findByEposta(eposta)
+                .orElseThrow(() ->
+                        new ResponseStatusException(HttpStatus.FORBIDDEN));
+
+        if (kullanici.getMisafir() == null
+                || !"Misafir".equals(kullanici.getRol())) {
+
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+
+        return kullanici.getMisafir();
+    }
+
+    // Misafirin kendi rezervasyonlarini listeleme
+    public List<Rezervasyon> kendiRezervasyonlari(String eposta) {
+        Misafir misafir = girisYapanMisafir(eposta);
+
+        return misafireGoreListele(misafir.getMisafirId());
+    }
+
+    // Misafirin kendi rezervasyonunu olusturmasi
+    public Rezervasyon kendiRezervasyonunuEkle(
+            String eposta, Rezervasyon rezervasyon) {
+
+        rezervasyon.setMisafir(girisYapanMisafir(eposta));
+
+        return ekle(rezervasyon);
+    }
+
+    // Misafirin kendi rezervasyonunu iptal etmesi
+    public void kendiRezervasyonunuIptalEt(
+            String eposta, Integer id) {
+
+        Misafir misafir = girisYapanMisafir(eposta);
+        Rezervasyon rezervasyon = getir(id);
+
+        if (!misafir.getMisafirId().equals(
+                rezervasyon.getMisafir().getMisafirId())) {
+
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+
+        sil(id);
     }
 }

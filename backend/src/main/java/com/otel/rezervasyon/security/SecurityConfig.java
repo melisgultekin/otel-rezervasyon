@@ -73,6 +73,12 @@ public class SecurityConfig {
                                 "/api/sezon-fiyatlari/**")
                         .hasRole("Yonetici")
 
+                        // Misafirin kendi rezervasyon islemleri
+                        .requestMatchers(
+                                "/api/rezervasyonlar/benim",
+                                "/api/rezervasyonlar/benim/**")
+                        .hasRole("Misafir")
+
                         .requestMatchers(
                                 "/api/rezervasyonlar/**",
                                 "/api/misafirler/**",
