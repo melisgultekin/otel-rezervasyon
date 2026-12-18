@@ -2,8 +2,13 @@ package com.otel.rezervasyon.service;
 
 import com.otel.rezervasyon.entity.Kullanici;
 import com.otel.rezervasyon.repository.KullaniciRepository;
+import com.otel.rezervasyon.security.JwtService;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 import java.util.NoSuchElementException;
 
@@ -31,5 +36,26 @@ public class KullaniciService {
 
     public boolean epostaVarMi(String eposta) {
         return repository.existsByEposta(eposta);
+    }
+
+    public String girisYap(String eposta, String sifre,
+                           JwtService jwtService) {
+
+        Kullanici kullanici = repository.findByEposta(eposta)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "E-posta veya sifre hatali."));
+
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+
+        if (!encoder.matches(sifre, kullanici.getSifreHash())) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "E-posta veya sifre hatali.");
+        }
+
+        return jwtService.tokenOlustur(
+                kullanici.getEposta(),
+                kullanici.getRol());
     }
 }
