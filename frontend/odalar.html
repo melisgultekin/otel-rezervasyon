@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Odalar | Arvena Otel</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/odalar.css">
+  <script src="js/api.js" defer></script>
+  <script src="js/odalar.js" defer></script>
+</head>
+<body class="oda-sayfasi">
+<header class="oda-header">
+  <a class="brand" href="index.html" aria-label="Arvena Otel ana sayfa">
+    <span class="brand-mountain" aria-hidden="true"></span>
+    <span>ARVENA OTEL</span><small>DOĞA RESORT &amp; SPA</small>
+  </a>
+  <nav><a href="index.html">Ana Sayfa</a><a aria-current="page" href="odalar.html">Odalar</a><a href="index.html#hizmetler">Hizmetler</a></nav>
+  <a class="login-btn" href="index.html">Ana Sayfaya Dön</a>
+</header>
+<main>
+  <section class="oda-banner">
+    <div><p class="eyebrow">ARVENA OTEL</p><h1>Doğada Bir Mola</h1><p>Konaklamanız için size en uygun odayı bulun.</p></div>
+  </section>
+  <div class="booking-wrap">
+    <form class="booking" id="odaArama">
+      <label>Giriş Tarihi<input type="date" name="girisTarihi" id="giris" required></label>
+      <label>Çıkış Tarihi<input type="date" name="cikisTarihi" id="cikis" required></label>
+      <label>Oda Tipi<select id="odaTipi" required><option value="">Oda tipi seçin</option><option>Standart</option><option>Deluxe</option><option>Suit</option><option>Aile</option><option value="Tek Kisilik">Tek Kişilik</option></select></label>
+      <button class="green-btn" type="submit">Oda Ara →</button>
+    </form>
+  </div>
+  <section class="oda-icerik">
+    <div class="sonuc-baslik"><div><h2 id="sonucBaslik">Odalarımız</h2><p id="sonucAlt">Arvena'daki konaklama seçeneklerini keşfedin.</p></div><span id="sonucAdet"></span></div>
+    <div id="aramaDurum" class="arama-durum" role="status" aria-live="polite" hidden></div>
+    <div id="odaSonuclari" class="oda-listesi"></div>
+  </section>
+</main>
+<footer><div class="footer-brand">ARVENA OTEL<small>DOĞA RESORT &amp; SPA</small></div><div><h4>Hızlı Erişim</h4><a href="index.html">Ana Sayfa</a><a href="index.html#rezervasyon">Rezervasyon</a></div><div><h4>Konum</h4><p>Trabzon, Türkiye</p></div></footer>
+</body>
+</html>

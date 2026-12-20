@@ -56,7 +56,7 @@ if ('IntersectionObserver' in window && !reducedMotion) {
     document.querySelectorAll('.reveal').forEach(el => { el.classList.add('ready'); observer.observe(el); });
 }
 
-// Şimdilik sadece tarih doğrulaması; sonraki adımda gerçek API bağlanacak.
+// Tarihleri doğrula ve oda arama sayfasına aktar.
 const giris = document.querySelector('#giris');
 const cikis = document.querySelector('#cikis');
 const odaTipi = document.querySelector('#odaTipi');
@@ -75,10 +75,17 @@ giris.onchange = () => {
 document.querySelector('#booking').onsubmit = event => {
     event.preventDefault();
     const message = document.querySelector('#bookingMessage');
-    message.hidden = false;
-    message.textContent = cikis.value <= giris.value
-        ? 'Çıkış tarihi giriş tarihinden sonra olmalıdır.'
-        : 'Tarih ve oda tipi seçildi. Gerçek müsaitlik sorgusu API bağlantısı eklendiğinde çalışacak.';
+    if (!giris.value || !cikis.value || cikis.value <= giris.value || !odaTipi.value) {
+        message.hidden = false;
+        message.textContent = 'Geçerli tarih ve oda tipi seçin.';
+        return;
+    }
+    const params = new URLSearchParams({
+        girisTarihi: giris.value,
+        cikisTarihi: cikis.value,
+        odaTipi: odaTipi.value
+    });
+    location.href = 'odalar.html?' + params.toString();
 };
 
 // Oda tanıtımı ve giriş ekranına ayrılmış alan.
