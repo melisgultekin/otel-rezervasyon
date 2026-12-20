@@ -1,5 +1,453 @@
-:root{--forest:#23472e;--dark:#122b20;--gold:#c49b57;--cream:#faf1e2;--paper:#fffbf3;--ink:#23372a;--muted:#756e62}
-*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.5 Arial,sans-serif}h1,h2,h3,.logo{font-family:Georgia,serif;font-weight:400}a{color:inherit;text-decoration:none}button,input,select{font:inherit}button,a,input,select{outline-offset:4px}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold)}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.55}button,.btn{display:inline-block;border:0;background:var(--forest);color:white;padding:11px 19px;border-radius:8px;font-weight:600}button:hover:not(:disabled),.btn:hover{background:#36593c}button.secondary,.btn.secondary{background:#f2e4cd;color:var(--ink);border:1px solid #d7c4a4}button.danger{background:#8c3b31}label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:bold}input,select{width:100%;min-width:0;padding:11px 12px;border:1px solid #d9cbb5;border-radius:7px;background:#fffefa;color:var(--ink)}[hidden]{display:none!important}
-.login-layout{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}.login-photo{background:linear-gradient(0deg,#10251cdd,transparent 65%),url('../images/otel1.png') center/cover;display:flex;align-items:flex-end;color:#fff8e9;padding:9%}.login-photo h2{font-size:clamp(36px,5vw,65px);line-height:1.1;margin:12px 0;font-style:italic}.login-photo p{max-width:450px}.login-content{padding:35px 8%;display:flex;flex-direction:column;justify-content:center;max-width:690px;width:100%;margin:auto}.logo{font-size:25px;letter-spacing:.055em;color:var(--forest)}.logo small{display:block;font:10px Arial;letter-spacing:.2em;color:#a17c3d;margin-top:3px}.login-content h1{font-size:43px;font-style:italic;margin:35px 0 5px}.login-content p{margin:0 0 23px;color:var(--muted)}.login-content form{display:grid;gap:17px}.text-link{color:var(--forest);font-weight:bold;text-decoration:underline}.login-content .links{margin-top:20px}.message{padding:14px 17px;border-radius:8px;background:#f0e4cc;border-left:3px solid var(--gold);margin:16px 0}.message.error{background:#f7e6df;border-color:#a34835}.message.success{background:#e2eddf;border-color:#4c7952}
-.panel-head{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:18px 5%;background:var(--dark);color:#fff9e9}.panel-head .logo{color:#fff9e9}.panel-head .logo small{color:#eac886}.panel-head nav{display:flex;align-items:center;gap:15px;flex-wrap:wrap}.panel-head nav a{color:#f3dfba}.panel-head button{border:1px solid #c49b57;background:transparent}.panel-main{max-width:1240px;margin:auto;padding:35px 5% 60px}.panel-main h1{font-size:clamp(32px,4vw,48px);margin:0 0 5px;font-style:italic}.panel-main .intro{color:var(--muted);margin:0 0 24px}.panel-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}.panel-tabs button{background:#ece1cc;color:var(--ink);font-weight:500}.panel-tabs button.active{background:var(--forest);color:white}.panel-card{border:1px solid #e6d8bd;border-radius:13px;background:var(--paper);padding:24px;margin:0 0 20px;box-shadow:0 5px 18px #53401e0c}.panel-card h2{font-size:27px;margin:0 0 16px}.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:13px;align-items:end}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;align-items:center}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;text-align:left}th,td{padding:12px 10px;border-bottom:1px solid #e8decd;white-space:nowrap}th{background:#f2e7d3;color:#425544}td button{padding:6px 10px;font-size:12px;margin-right:5px}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-top:18px}.metric{border:1px solid #e0d0b0;border-radius:9px;background:#f8efdd;padding:18px}.metric strong{font-size:27px;color:var(--forest);display:block}.metric span{color:var(--muted);font-size:13px}.panel-footer{padding:20px 5%;background:var(--dark);color:#e7d7b8;font-size:13px}
-@media(max-width:750px){.login-layout{grid-template-columns:1fr}.login-photo{min-height:235px;padding:25px}.login-photo h2{font-size:35px}.login-content{padding:30px 6%}.panel-head{align-items:flex-start;flex-direction:column}.panel-card{padding:17px}.panel-main{padding:26px 4%}}
+:root {
+    --forest: #23472e;
+    --dark: #122b20;
+    --gold: #c49b57;
+    --cream: #faf1e2;
+    --paper: #fffbf3;
+    --ink: #23372a;
+    --muted: #756e62;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--cream);
+    color: var(--ink);
+    font: 15px/1.5 Arial, sans-serif;
+}
+
+h1, h2, h3, .logo {
+    font-family: Georgia, serif;
+    font-weight: 400;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button, input, select {
+    font: inherit;
+}
+
+button, a, input, select {
+    outline-offset: 4px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--gold);
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+}
+
+button, .btn {
+    display: inline-block;
+    border: 0;
+    background: var(--forest);
+    color: white;
+    padding: 11px 19px;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+button:hover:not(:disabled), .btn:hover {
+    background: #36593c;
+}
+
+button.secondary, .btn.secondary {
+    background: #f2e4cd;
+    color: var(--ink);
+    border: 1px solid #d7c4a4;
+}
+
+button.danger {
+    background: #8c3b31;
+}
+
+label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+input, select {
+    width: 100%;
+    min-width: 0;
+    padding: 11px 12px;
+    border: 1px solid #d9cbb5;
+    border-radius: 7px;
+    background: #fffefa;
+    color: var(--ink);
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* GIRIS VE KAYIT EKRANLARI */
+
+.login-layout {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr;
+    place-items: center;
+    padding: 30px 20px;
+    background:
+        linear-gradient(#10251c33, #10251c66),
+        url('../images/otel1.png') center / cover fixed;
+}
+
+.login-photo {
+    display: none;
+}
+
+.login-content {
+    width: 100%;
+    max-width: 540px;
+    margin: auto;
+    padding: 35px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    background: rgba(18, 43, 32, 0.48);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+
+    border: 1px solid #c49b5799;
+    border-radius: 24px;
+    box-shadow: 0 20px 60px #0005;
+
+    color: #fff8e9;
+    animation: girisAnimasyonu 0.8s ease;
+}
+
+.logo {
+    font-size: 25px;
+    letter-spacing: .055em;
+    color: var(--forest);
+}
+
+.logo small {
+    display: block;
+    font: 10px Arial;
+    letter-spacing: .2em;
+    color: #a17c3d;
+    margin-top: 3px;
+}
+
+.login-content .logo {
+    color: #fff8e9;
+    text-align: center;
+    font-size: 29px;
+}
+
+.login-content .logo small {
+    color: #efd39a;
+}
+
+.login-content h1 {
+    font-size: 40px;
+    font-style: italic;
+    margin: 24px 0 5px;
+    text-align: center;
+    color: #fff8e9;
+}
+
+.login-content p {
+    margin: 0 0 23px;
+    color: #eee4d3;
+    text-align: center;
+}
+
+.login-content form {
+    display: grid;
+    gap: 12px;
+}
+
+.login-content input {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid #ffffff55;
+    color: white;
+    border-radius: 10px;
+    padding: 12px 14px;
+    transition: 0.3s ease;
+}
+
+.login-content input::placeholder {
+    color: #e3ddcf;
+}
+
+.login-content input:focus {
+    border-color: #efd39a;
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.login-content button {
+    background: linear-gradient(135deg, #f2d69a, #c49b57);
+    color: #183222;
+    padding: 13px;
+    border-radius: 30px;
+    transition: 0.3s ease;
+}
+
+.login-content button:hover:not(:disabled) {
+    background: linear-gradient(135deg, #ffe6b5, #d4ad6b);
+    transform: translateY(-2px);
+}
+
+.text-link {
+    color: var(--forest);
+    font-weight: bold;
+    text-decoration: underline;
+}
+
+.login-content .text-link {
+    color: #efd39a;
+}
+
+.login-content .links {
+    margin-top: 20px;
+    text-align: center;
+}
+
+.message {
+    padding: 14px 17px;
+    border-radius: 8px;
+    background: #f0e4cc;
+    border-left: 3px solid var(--gold);
+    margin: 16px 0;
+}
+
+.message.error {
+    background: #f7e6df;
+    border-color: #a34835;
+}
+
+.message.success {
+    background: #e2eddf;
+    border-color: #4c7952;
+}
+
+.login-content .message {
+    color: #23372a;
+}
+
+@keyframes girisAnimasyonu {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* YONETICI VE RESEPSIYON PANELLERI */
+
+.panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 18px 5%;
+    background: var(--dark);
+    color: #fff9e9;
+}
+
+.panel-head .logo {
+    color: #fff9e9;
+}
+
+.panel-head .logo small {
+    color: #eac886;
+}
+
+.panel-head nav {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.panel-head nav a {
+    color: #f3dfba;
+}
+
+.panel-head button {
+    border: 1px solid #c49b57;
+    background: transparent;
+}
+
+.panel-main {
+    max-width: 1240px;
+    margin: auto;
+    padding: 35px 5% 60px;
+}
+
+.panel-main h1 {
+    font-size: clamp(32px, 4vw, 48px);
+    margin: 0 0 5px;
+    font-style: italic;
+}
+
+.panel-main .intro {
+    color: var(--muted);
+    margin: 0 0 24px;
+}
+
+.panel-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 20px;
+}
+
+.panel-tabs button {
+    background: #ece1cc;
+    color: var(--ink);
+    font-weight: 500;
+}
+
+.panel-tabs button.active {
+    background: var(--forest);
+    color: white;
+}
+
+.panel-card {
+    border: 1px solid #e6d8bd;
+    border-radius: 13px;
+    background: var(--paper);
+    padding: 24px;
+    margin: 0 0 20px;
+    box-shadow: 0 5px 18px #53401e0c;
+}
+
+.panel-card h2 {
+    font-size: 27px;
+    margin: 0 0 16px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: 13px;
+    align-items: end;
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+    align-items: center;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 14px;
+    text-align: left;
+}
+
+th, td {
+    padding: 12px 10px;
+    border-bottom: 1px solid #e8decd;
+    white-space: nowrap;
+}
+
+th {
+    background: #f2e7d3;
+    color: #425544;
+}
+
+td button {
+    padding: 6px 10px;
+    font-size: 12px;
+    margin-right: 5px;
+}
+
+.metrics {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(155px, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.metric {
+    border: 1px solid #e0d0b0;
+    border-radius: 9px;
+    background: #f8efdd;
+    padding: 18px;
+}
+
+.metric strong {
+    font-size: 27px;
+    color: var(--forest);
+    display: block;
+}
+
+.metric span {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.panel-footer {
+    padding: 20px 5%;
+    background: var(--dark);
+    color: #e7d7b8;
+    font-size: 13px;
+}
+
+/* MOBIL UYUMLULUK */
+
+@media (max-width: 750px) {
+    .login-layout {
+        padding: 20px 15px;
+        background-attachment: scroll;
+    }
+
+    .login-content {
+        padding: 24px;
+    }
+
+    .login-content h1 {
+        font-size: 34px;
+    }
+
+    .panel-head {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .panel-card {
+        padding: 17px;
+    }
+
+    .panel-main {
+        padding: 26px 4%;
+    }
+}
