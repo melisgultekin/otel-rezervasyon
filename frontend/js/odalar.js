@@ -32,7 +32,7 @@ function eleman(tag, sinif, metin) {
     if (metin != null) el.textContent = metin;
     return el;
 }
-function kart(oda, gercek) {
+function kart(oda, gercek, arama = null) {
     const article = eleman('article','oda-kart');
     const gorsel = eleman('div','oda-gorsel');
     const img = eleman('img');
@@ -53,6 +53,17 @@ function kart(oda, gercek) {
         fiyat.append(eleman('small','',' / gecelik temel fiyat'));
         bilgi.append(fiyat);
     }
+    if (gercek && arama && misafirOturumu()) {
+        const link = eleman('a','green-btn','Rezervasyon Yap →');
+        link.style.marginTop = '16px';
+        const qs = new URLSearchParams({
+            odaId: oda.OdaID,
+            girisTarihi: arama.get('girisTarihi'),
+            cikisTarihi: arama.get('cikisTarihi')
+        });
+        link.href = 'rezervasyon.html?' + qs.toString();
+        bilgi.append(link);
+    }
     article.append(gorsel,bilgi);
     return article;
 }
@@ -68,7 +79,11 @@ async function ara() {
         alt.textContent = 'Oda tiplerinin tanıtımı — müsaitlik sonucu değildir.';
         adet.textContent = '';
         tanitimiGoster();
-        mesaj('Müsait odaları görmek için misafir girişi gerekiyor. Giriş ekranı bağlandığında arama kullanılabilir.');
+        mesaj('Müsait odaları görmek için giriş yapmalısınız. ');
+        const link = eleman('a','','Giriş Yap →');
+        link.href = 'giris.html';
+        link.style.textDecoration = 'underline';
+        durum.append(link);
         return;
     }
     const tarihAraligi = giris.value + ' – ' + cikis.value;
@@ -87,7 +102,7 @@ async function ara() {
         adet.textContent = odalar.length + ' müsait oda';
         if (!odalar.length) { mesaj('Seçtiğiniz tarihlerde bu oda tipinde müsait oda bulunamadı.'); return; }
         mesaj('');
-        liste.replaceChildren(...odalar.map(oda => kart(oda,true)));
+        liste.replaceChildren(...odalar.map(oda => kart(oda,true,p)));
     } catch (hata) {
         mesaj(hata.status === 401 || hata.status === 403
             ? 'Oturumunuz geçersiz veya süresi dolmuş. Yeniden giriş yapın.'

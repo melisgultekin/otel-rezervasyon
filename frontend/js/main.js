@@ -112,9 +112,20 @@ document.querySelectorAll('[data-room]').forEach(button => button.onclick = () =
     dialog.showModal();
 });
 document.querySelector('.login-btn').onclick = () => {
-    title.textContent = 'Giriş Yap';
-    description.textContent = 'Giriş ekranı ve kullanıcı doğrulaması sonraki adımda backend ile bağlanacak.';
-    action.hidden = true;
-    dialog.showModal();
+    location.href = 'giris.html';
 };
+try {
+    if (sessionStorage.getItem('arvenaToken')) {
+        document.querySelector('.login-btn').textContent = 'Hesabım';
+        document.querySelector('.login-btn').onclick = () => {
+            let rol;
+            try {
+                const p = sessionStorage.getItem('arvenaToken').split('.')[1];
+                const veri = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(p.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0))));
+                if (veri.exp * 1000 > Date.now()) rol = veri.rol;
+            } catch {}
+            location.href = ({Misafir:'rezervasyonlarim.html',Resepsiyon:'resepsiyon.html',Yonetici:'yonetici.html'})[rol] || 'giris.html';
+        };
+    }
+} catch {}
 dialog.querySelector('.close').onclick = () => dialog.close();
