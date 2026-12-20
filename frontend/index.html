@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arvena Otel | Doğa Resort & Spa</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+  <header class="header" id="header">
+    <a class="brand" href="#anasayfa" aria-label="Arvena Otel ana sayfa">
+      <svg viewBox="0 0 100 35" width="82" aria-hidden="true"><path d="M5 32 27 10 36 20 50 2 81 32M47 6 61 25 70 15 94 32M23 32l8-9 8 9M56 32l9-10 9 10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>
+      <span>ARVENA OTEL</span><small>DOĞA RESORT &amp; SPA</small>
+    </a>
+    <button class="menu-toggle" aria-label="Menüyü aç" aria-expanded="false">☰</button>
+    <nav id="nav">
+      <a href="#anasayfa" class="active">Ana Sayfa</a><a href="#odalar">Odalar</a><a href="#hizmetler">Hizmetler</a><a href="#spa">Spa &amp; Wellness</a><a href="#hakkimizda">Hakkımızda</a><a href="#iletisim">İletişim</a>
+    </nav>
+    <button class="login-btn" type="button">Giriş Yap</button>
+  </header>
+  <main>
+    <section class="hero" id="anasayfa" aria-label="Otel manzaraları">
+      <div class="slide active photo"><img src="images/otel1.png" alt="Ormana bakan ahşap otel ve ateş başı terası"></div>
+      <div class="slide photo"><img src="images/otel2.png" alt="Dağ manzaralı havuz"></div>
+      <div class="slide photo"><img src="images/otel3.png" alt="Akşam ışıklarıyla otel girişi"></div>
+      <div class="shade"></div>
+      <div class="hero-copy">
+        <p class="eyebrow">DOĞANIN KALBİNDE</p>
+        <h1>Lüks ve Huzurlu<br>Bir Konaklama</h1>
+        <p>Orman manzarası, üstün konfor ve ayrıcalıklı hizmetlerle unutulmaz bir deneyim yaşayın.</p>
+        <a class="gold-btn" href="#rezervasyon">Rezervasyon Yap <span>→</span></a>
+        
+      </div>
+      <div class="dots" aria-label="Manzara seçimi"></div>
+      <button class="arrow prev" aria-label="Önceki manzara">‹</button><button class="arrow next" aria-label="Sonraki manzara">›</button>
+    </section>
+    <div class="booking-wrap" id="rezervasyon">
+      <form class="booking" id="booking">
+        <label>Giriş Tarihi<input type="date" id="giris" required></label>
+        <label>Çıkış Tarihi<input type="date" id="cikis" required></label>
+        <label>Oda Tipi<select id="odaTipi" required><option value="">Oda tipi seçin</option><option value="Standart">Standart</option><option value="Deluxe">Deluxe</option><option value="Suit">Suit</option><option value="Aile">Aile</option><option value="Tek Kisilik">Tek Kişilik</option></select></label>
+        <button type="submit" class="green-btn">Oda Ara <span>→</span></button>
+      </form>
+      <p id="bookingMessage" role="status" hidden></p>
+    </div>
+    <section class="features" id="hizmetler">
+      <div><span class="feature-icon leaf" aria-hidden="true"></span>Doğa ile İç İçe<br>Konaklama</div>
+      <div><span class="feature-icon flower" aria-hidden="true">✿</span>Spa &amp; Wellness<br>Merkezi</div>
+      <div><span class="feature-icon dome" aria-hidden="true"></span>Gurme<br>Restoran</div>
+      <div><span class="feature-icon mountain" aria-hidden="true"></span>Doğa Aktiviteleri<br>ve Geziler</div>
+    </section>
+    <section class="rooms section reveal" id="odalar">
+      <div class="section-heading"><p class="eyebrow">KONAKLAMA</p><h2>Odalarımız</h2><p>Her ihtiyaca uygun, konforlu ve lüks konaklama seçenekleri.</p></div>
+      <div class="room-grid">
+        <article class="room-card"><div class="photo room-photo"><img src="images/standart.png" alt="Standart oda"></div><div class="room-info"><h3>Standart Oda</h3><div class="room-bottom"><span>2 Kişi</span><button class="outline-btn" data-room="Standart">Detayları Gör →</button></div></div></article>
+        <article class="room-card"><div class="photo room-photo"><img src="images/deluxe.png" alt="Deluxe oda"></div><div class="room-info"><h3>Deluxe Oda</h3><div class="room-bottom"><span>2 Kişi</span><button class="outline-btn" data-room="Deluxe">Detayları Gör →</button></div></div></article>
+        <article class="room-card"><div class="photo room-photo"><img src="images/suit.png" alt="Şömineli suit oda"></div><div class="room-info"><h3>Suit Oda</h3><div class="room-bottom"><span>4 Kişi</span><button class="outline-btn" data-room="Suit">Detayları Gör →</button></div></div></article>
+      </div>
+    </section>
+    <section class="spa reveal" id="spa">
+      <div class="photo spa-photo"><img src="images/spa.png" alt="Spa havluları ve mumlar"></div>
+      <div class="spa-copy"><p class="eyebrow">SPA &amp; WELLNESS</p><h2>Rahatlayın, Yenilenin</h2><p>Doğanın dinginliğinde, özel spa ve wellness hizmetlerimizle kendinize zaman ayırın.</p><a class="gold-btn" href="#hakkimizda">Otelimizi Keşfedin →</a></div>
+    </section>
+    <section class="about section reveal" id="hakkimizda"><p class="eyebrow">ARVENA OTEL</p><h2>Doğayla baş başa</h2><p>Karadeniz'in yemyeşil ormanlarından ilham alan Arvena, sıcak mimarisi, sakin atmosferi ve konforlu odalarıyla huzurlu bir kaçış sunar.</p></section>
+  </main>
+  <footer id="iletisim"><div class="footer-brand">ARVENA OTEL<small>DOĞA RESORT &amp; SPA</small></div><div><h4>Hızlı Erişim</h4><a href="#anasayfa">Ana Sayfa</a><a href="#odalar">Odalar</a><a href="#spa">Spa &amp; Wellness</a></div><div><h4>Konum</h4><p>Trabzon, Türkiye</p><p>Otel rezervasyon sistemi · Öğrenci projesi</p></div></footer>
+  <dialog id="detail"><button class="close" aria-label="Kapat">×</button><h2 id="dialogTitle"></h2><p id="dialogText"></p><button class="green-btn" id="dialogAction" type="button">Oda Seç</button></dialog>
+</body></html>
