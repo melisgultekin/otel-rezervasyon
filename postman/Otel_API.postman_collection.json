@@ -1,0 +1,2324 @@
+{
+  "info": {
+    "name": "Arvena Otel | Rezervasyon ve konaklama",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Yalnızca yerel, ayrı test veritabanı. Gerçek kayıt, konaklama, ödeme, log ve temizlik satırı yazar. Klasörleri ayrı çalıştırmayın. Run collection ile baştan sona, tek iterasyon. Yerel ortam değişkenleri: misafirEposta, misafirSifre, resepsiyonEposta, resepsiyonSifre, personelId, temizlikPersonelId, testOnayi. İsteğe bağlı odaTipiId (varsayılan 1). testOnayi=EVET zorunlu. Kimlik bilgileri ve belirteçler koleksiyona kaydedilmez. 400 Java reddidir; SQL testi ayrıdır."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080/api",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Kimlik ve yetki",
+      "item": [
+        {
+          "name": "01 · Misafir girişi",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Misafir girişi",
+            "body": {
+              "mode": "raw",
+              "raw": "{{girisGovdesi}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (false) {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "    V.set('girisGovdesi',JSON.stringify({eposta:env('misafirEposta').trim(),sifre:env('misafirSifre')}));",
+                  "    const an=Date.now()+3*3600000;",
+                  "    V.set('giris',new Date(an).toISOString().slice(0,10));",
+                  "    V.set('cikis',new Date(an+86400000).toISOString().slice(0,10));",
+                  "    V.set('odaTipiId',String(env('odaTipiId')||'1'));",
+                  "    if(!/^[1-9][0-9]*$/.test(V.get('odaTipiId')))dur('Oda tipi ID pozitif tam sayı olmalı.');",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(typeof x.token==='string' && x.token.length>10,'Token alınamadı'); set('mJWT',x.token); V.unset('girisGovdesi');",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Misafir girişi',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','2');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "02 · Resepsiyon girişi",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Resepsiyon girişi",
+            "body": {
+              "mode": "raw",
+              "raw": "{{girisGovdesi}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='2') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "    V.set('girisGovdesi',JSON.stringify({eposta:env('resepsiyonEposta').trim(),sifre:env('resepsiyonSifre')}));",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(typeof x.token==='string' && x.token.length>10,'Token alınamadı'); set('rJWT',x.token); V.unset('girisGovdesi');",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Resepsiyon girişi',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','3');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "03 · Misafire personel işlevi kapalı",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/rezervasyonlar/bekleyenler",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rezervasyonlar",
+                "bekleyenler"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Misafire personel işlevi kapalı"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='3') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===403,'Beklenen HTTP 403, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 403 · Misafire personel işlevi kapalı',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','4');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "04 · Resepsiyon yönetici raporunu alamaz",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/prosedurler/aylik-rapor?yil=2026&ay=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prosedurler",
+                "aylik-rapor"
+              ],
+              "query": [
+                {
+                  "key": "yil",
+                  "value": "2026"
+                },
+                {
+                  "key": "ay",
+                  "value": "1"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Resepsiyon yönetici raporunu alamaz"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='4') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===403,'Beklenen HTTP 403, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 403 · Resepsiyon yönetici raporunu alamaz',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','5');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 Oda seçimi",
+      "item": [
+        {
+          "name": "05 · Bugün boş durumdaki odalar",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/odalar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "odalar"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Bugün boş durumdaki odalar"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='5') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "set('bos',JSON.stringify(x.filter(o=>o.durum==='Bos').map(o=>o.odaId)));",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Bugün boş durumdaki odalar',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','6');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "06 · Müsaitlik ve oda seçimi",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/prosedurler/bos-odalar?girisTarihi={{giris}}&cikisTarihi={{cikis}}&odaTipiId={{odaTipiId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prosedurler",
+                "bos-odalar"
+              ],
+              "query": [
+                {
+                  "key": "girisTarihi",
+                  "value": "{{giris}}"
+                },
+                {
+                  "key": "cikisTarihi",
+                  "value": "{{cikis}}"
+                },
+                {
+                  "key": "odaTipiId",
+                  "value": "{{odaTipiId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Müsaitlik ve oda seçimi"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='6') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "const bos=JSON.parse(get('bos'));",
+                  "const o=x.find(o=>bos.includes(Number(o.OdaID)) && Number(o.Kapasite)>=1);",
+                  "kontrol(o && Number.isInteger(Number(o.OdaID)),'Bu tipte uygun boş oda yok. Başka odaTipiId seçin.');",
+                  "set('odaId',o.OdaID);",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Müsaitlik ve oda seçimi',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','7');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 Rezervasyon ve çakışma",
+      "item": [
+        {
+          "name": "07 · Sıfır gecelik rezervasyon reddi",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/rezervasyonlar/benim",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rezervasyonlar",
+                "benim"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Sıfır gecelik rezervasyon reddi",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"oda\":{\"odaId\":{{odaId}}},\"girisTarihi\":\"{{giris}}\",\"cikisTarihi\":\"{{giris}}\",\"kisiSayisi\":1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='7') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===400,'Beklenen HTTP 400, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 400 · Sıfır gecelik rezervasyon reddi',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','8');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "08 · Misafir bir gecelik rezervasyon yapar",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/rezervasyonlar/benim",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rezervasyonlar",
+                "benim"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Misafir bir gecelik rezervasyon yapar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"oda\":{\"odaId\":{{odaId}}},\"girisTarihi\":\"{{giris}}\",\"cikisTarihi\":\"{{cikis}}\",\"kisiSayisi\":1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='8') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===201,'Beklenen HTTP 201, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(x.durum==='Beklemede' && x.rezervasyonId>0 && x.oda.odaId===id('odaId'),'Bekleyen rezervasyon oluşmadı');",
+                  "kontrol(!Object.prototype.hasOwnProperty.call(x.misafir || {},'tcknPasaportNo'),'Yanıtta kimlik numarası bulunmamalı');",
+                  "set('rezervasyonId',x.rezervasyonId);",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 201 · Misafir bir gecelik rezervasyon yapar',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','9');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "09 · Aynı oda ve tarihlerle ikinci kayıt reddi",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/rezervasyonlar/benim",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rezervasyonlar",
+                "benim"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Aynı oda ve aynı gece. Sonraki iki istek kayıt sayısını ve müsaitliği de kontrol eder.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"oda\":{\"odaId\":{{odaId}}},\"girisTarihi\":\"{{giris}}\",\"cikisTarihi\":\"{{cikis}}\",\"kisiSayisi\":1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='9') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===409,'Beklenen HTTP 409, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 409 · Aynı oda ve tarihlerle ikinci kayıt reddi',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','10');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "10 · Çakışmaya rağmen tek kayıt var",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/rezervasyonlar/benim",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rezervasyonlar",
+                "benim"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Çakışmaya rağmen tek kayıt var"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='10') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "const a=x.filter(r=>r.oda.odaId===id('odaId') && r.girisTarihi===get('giris') && r.cikisTarihi===get('cikis') && r.durum!=='Iptal');",
+                  "kontrol(a.length===1 && a[0].rezervasyonId===id('rezervasyonId'),'Tek kayıt doğrulanamadı');",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Çakışmaya rağmen tek kayıt var',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','11');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "11 · Oda arama listesinden çıktı",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/prosedurler/bos-odalar?girisTarihi={{giris}}&cikisTarihi={{cikis}}&odaTipiId={{odaTipiId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prosedurler",
+                "bos-odalar"
+              ],
+              "query": [
+                {
+                  "key": "girisTarihi",
+                  "value": "{{giris}}"
+                },
+                {
+                  "key": "cikisTarihi",
+                  "value": "{{cikis}}"
+                },
+                {
+                  "key": "odaTipiId",
+                  "value": "{{odaTipiId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Oda arama listesinden çıktı"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='11') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(Array.isArray(x) && !x.some(o=>Number(o.OdaID)===id('odaId')),'Oda hâlâ müsait görünüyor');",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Oda arama listesinden çıktı',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','12');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "12 · Misafir kendi kaydını onaylayamaz",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/rezervasyonlar/{{rezervasyonId}}/onayla",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rezervasyonlar",
+                "{{rezervasyonId}}",
+                "onayla"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Misafir kendi kaydını onaylayamaz"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='12') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===403,'Beklenen HTTP 403, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 403 · Misafir kendi kaydını onaylayamaz',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','13');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 Resepsiyon ve giriş",
+      "item": [
+        {
+          "name": "13 · Resepsiyonun bekleme listesi",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/rezervasyonlar/bekleyenler",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rezervasyonlar",
+                "bekleyenler"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Resepsiyonun bekleme listesi"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='13') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(x.some(a=>a.rezervasyonId===id('rezervasyonId')),'Kayıt bekleyenler listesinde yok');",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Resepsiyonun bekleme listesi',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','14');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "14 · Resepsiyon onayı",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/rezervasyonlar/{{rezervasyonId}}/onayla",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rezervasyonlar",
+                "{{rezervasyonId}}",
+                "onayla"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Resepsiyon onayı"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='14') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(x.durum==='Onayli','Onay gerçekleşmedi');",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Resepsiyon onayı',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','15');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "15 · Check-in",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/konaklamalar/giris?rezervasyonId={{rezervasyonId}}&personelId={{personelId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "konaklamalar",
+                "giris"
+              ],
+              "query": [
+                {
+                  "key": "rezervasyonId",
+                  "value": "{{rezervasyonId}}"
+                },
+                {
+                  "key": "personelId",
+                  "value": "{{personelId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Check-in"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='15') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(x.konaklamaId>0 && x.gercekGiris && !x.gercekCikis,'Giriş kaydedilmedi'); set('konaklamaId',x.konaklamaId);",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Check-in',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','16');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "16 · Oda durumu: Dolu",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/odalar/{{odaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "odalar",
+                "{{odaId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Oda durumu: Dolu"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='16') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(x.odaId===id('odaId') && x.durum==='Dolu','Oda durumu yanlış');",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Oda durumu: Dolu',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','17');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "17 · Tek gecenin toplam tutarı",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/prosedurler/toplam-tutar/{{konaklamaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prosedurler",
+                "toplam-tutar",
+                "{{konaklamaId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Tek gecenin toplam tutarı"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='17') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(+x.GeceSayisi===1 && +x.ToplamTutar>0,'Sezon fiyatı veya gece sayısı hatalı');set('tutar',x.ToplamTutar);",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Tek gecenin toplam tutarı',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','18');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 Çıkış ve ödeme",
+      "item": [
+        {
+          "name": "18 · Hatalı check-out: ödeme türü geçersiz",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/konaklamalar/{{konaklamaId}}/cikis?odemeTuru=Gecersiz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "konaklamalar",
+                "{{konaklamaId}}",
+                "cikis"
+              ],
+              "query": [
+                {
+                  "key": "odemeTuru",
+                  "value": "Gecersiz"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Java isteği SQL öncesi reddeder. Bu tek başına SQL rollback testi değildir. SQL için 21_transaction_test.sql dosyasını ayrıca çalıştırın."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='18') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===400,'Beklenen HTTP 400, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(!!x.mesaj,'Beklenen servis doğrulama mesajı bulunamadı');",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 400 · Hatalı check-out: ödeme türü geçersiz',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','19');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "19 · Başarısız çıkış sonrası konaklama açık",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/konaklamalar/{{konaklamaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "konaklamalar",
+                "{{konaklamaId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Başarısız çıkış sonrası konaklama açık"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='19') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(x.gercekGiris && !x.gercekCikis && x.rezervasyon.durum==='Onayli','Konaklama yanlışlıkla kapatıldı');",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Başarısız çıkış sonrası konaklama açık',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','20');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "20 · Başarısız çıkış sonrası ödeme yok",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/odemeler/konaklama/{{konaklamaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "odemeler",
+                "konaklama",
+                "{{konaklamaId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Başarısız çıkış sonrası ödeme yok"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='20') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(Array.isArray(x) && x.length===0,'Ödeme oluşmamalıydı');",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Başarısız çıkış sonrası ödeme yok',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','21');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "21 · Oda durumu: Dolu",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/odalar/{{odaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "odalar",
+                "{{odaId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Oda durumu: Dolu"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='21') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(x.odaId===id('odaId') && x.durum==='Dolu','Oda durumu yanlış');",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Oda durumu: Dolu',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','22');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "22 · Başarılı çıkış ve test ödemesi",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/konaklamalar/{{konaklamaId}}/cikis?odemeTuru=Nakit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "konaklamalar",
+                "{{konaklamaId}}",
+                "cikis"
+              ],
+              "query": [
+                {
+                  "key": "odemeTuru",
+                  "value": "Nakit"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Başarılı çıkış ve test ödemesi"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='22') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(+x.KonaklamaID===id('konaklamaId') && +x.ToplamTutar===id('tutar'),'Hesap tutarı değişti');",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Başarılı çıkış ve test ödemesi',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','23');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "23 · Tekrar çıkış reddi",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/konaklamalar/{{konaklamaId}}/cikis?odemeTuru=Nakit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "konaklamalar",
+                "{{konaklamaId}}",
+                "cikis"
+              ],
+              "query": [
+                {
+                  "key": "odemeTuru",
+                  "value": "Nakit"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Tekrar çıkış reddi"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='23') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===409,'Beklenen HTTP 409, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 409 · Tekrar çıkış reddi',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','24');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "24 · Tek ödeme ve doğru tutar",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/odemeler/konaklama/{{konaklamaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "odemeler",
+                "konaklama",
+                "{{konaklamaId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Tek ödeme ve doğru tutar"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='24') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(x.length===1 && +x[0].tutar===id('tutar') && x[0].odemeTuru==='Nakit','Ödeme sayısı veya tutarı yanlış');",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Tek ödeme ve doğru tutar',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','25');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "25 · Rezervasyon tamamlandı",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/rezervasyonlar/{{rezervasyonId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rezervasyonlar",
+                "{{rezervasyonId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Rezervasyon tamamlandı"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='25') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(x.durum==='Tamamlandi','Rezervasyon kapanmadı');",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Rezervasyon tamamlandı',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','26');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06 Temizlik",
+      "item": [
+        {
+          "name": "26 · Oda durumu: Temizlikte",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/odalar/{{odaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "odalar",
+                "{{odaId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Oda durumu: Temizlikte"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='26') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(x.odaId===id('odaId') && x.durum==='Temizlikte','Oda durumu yanlış');",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Oda durumu: Temizlikte',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','27');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "27 · Temizlik kaydı",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/temizlik-kayitlari/tamamla?odaId={{odaId}}&personelId={{temizlikPersonelId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "temizlik-kayitlari",
+                "tamamla"
+              ],
+              "query": [
+                {
+                  "key": "odaId",
+                  "value": "{{odaId}}"
+                },
+                {
+                  "key": "personelId",
+                  "value": "{{temizlikPersonelId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Temizlik kaydı"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='27') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===201,'Beklenen HTTP 201, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(x.durum==='Tamamlandi','Temizlik kaydedilemedi');",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 201 · Temizlik kaydı',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{set('otelAdim','28');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "28 · Oda durumu: Bos",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/odalar/{{odaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "odalar",
+                "{{odaId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "description": "Oda durumu: Bos"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const env=k=>pm.environment.get(k);",
+                  "const gerekli=['misafirEposta','misafirSifre','resepsiyonEposta','resepsiyonSifre','personelId','temizlikPersonelId'];",
+                  "const tamam=gerekli.every(k=>!!env(k)) && ['personelId','temizlikPersonelId'].every(k=>/^[1-9][0-9]*$/.test(String(env(k))));",
+                  "const dur=mesaj=>{pm.execution.setNextRequest(null);pm.test(mesaj,()=>{throw new Error(mesaj);});pm.execution.skipRequest();};",
+                  "if(env('testOnayi')!=='EVET' || !tamam) {",
+                  "    dur('Sadece yerel test kopyası: ortam değişkenlerini ve testOnayi=EVET değerini kontrol edin.');",
+                  "} else if (V.get('baseUrl')!=='http://127.0.0.1:8080/api' || !V.replaceIn(pm.request.url.toString()).startsWith('http://127.0.0.1:8080/api/')) {",
+                  "    dur('Yalnızca yerel test sunucusu kullanılabilir.');",
+                  "} else if (V.get('otelAdim')!=='28') {",
+                  "    dur('Koleksiyonu en baştan, bir kez ve sırayla çalıştırın.');",
+                  "} else {",
+                  "    V.set('otelAdim','dur');",
+                  "    V.set('personelId',String(env('personelId')));",
+                  "    V.set('temizlikPersonelId',String(env('temizlikPersonelId')));",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const V=pm.variables;",
+                  "const set=(k,v)=>V.set(k,String(v)), get=k=>V.get(k), id=k=>Number(get(k));",
+                  "const kontrol=(ok,mesaj)=>{if(!ok)throw new Error(mesaj);};",
+                  "let hata='';",
+                  "try {",
+                  "    kontrol(pm.response.code===200,'Beklenen HTTP 200, alınan '+pm.response.code);",
+                  "    const x=[204,403].includes(pm.response.code)?null:pm.response.json();",
+                  "kontrol(x.odaId===id('odaId') && x.durum==='Bos','Oda durumu yanlış');",
+                  "} catch(e) { hata=e.message||'Beklenmeyen yanıt'; }",
+                  "pm.test('HTTP 200 · Oda durumu: Bos',()=>{if(hata)throw new Error(hata);});",
+                  "if(hata){pm.execution.setNextRequest(null);}",
+                  "else{['mJWT','rJWT','otelAdim','girisGovdesi'].forEach(k=>V.unset(k));}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    }
+  ]
+}
