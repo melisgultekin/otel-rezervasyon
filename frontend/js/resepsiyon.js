@@ -16,12 +16,62 @@ async function yenile(){
         const g=document.querySelector('#gunluk');g.replaceChildren();
         gunluk.forEach(r=>satir(g,[r.RezervasyonID,[r.Ad,r.Soyad].join(' '),r.OdaNumarasi,r.GirisTarihi,r.CikisTarihi,r.Durum,r.Islem==='Bugün Giriş'&&r.Durum==='Onayli'?buton('Check-in',()=>{alan('checkin','rezervasyonId',r.RezervasyonID);document.querySelector('#checkin').scrollIntoView({behavior:'smooth'});}):r.Islem]));
         if(!gunluk.length)bos(g,7);
+        const liste = document.querySelector('#bekleyenler');
+liste.replaceChildren();
+
+const bugun = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Istanbul'
+}).format(new Date());
+
+const kayitlar = await apiIstek('/rezervasyonlar');
+const bekleyenler = kayitlar.filter(r =>
+    r.durum === 'Beklemede' && r.cikisTarihi > bugun
+);
+
+if (!bekleyenler.length)
+    bos(liste, 6, 'Onay bekleyen rezervasyon yok.');
+
+for (const r of bekleyenler) {
+    const id = r.rezervasyonId;
+
+    const onay = buton('Onayla', async () => {
+        if (!confirm('Rezervasyon #' + id + ' onaylansın mı?')) return;
+
+        onay.disabled = true;
+        try {
+            await apiIstek('/rezervasyonlar/' + id + '/onayla', {
+                method: 'PUT'
+            });
+            panelMesaj(durum, 'Rezervasyon #' + id + ' onaylandı.', 'success');
+            await yenile();
+        } catch (h) {
+            onay.disabled = false;
+            panelMesaj(durum, hataMetni(h), 'error');
+        }
+    });
+
+    satir(liste, [
+        id, misafir({rezervasyon: r}), r.oda?.odaNumarasi,
+        r.girisTarihi, r.cikisTarihi, onay
+    ]);
+}
         const a=document.querySelector('#aktif');a.replaceChildren();
         const aktif=konaklamalar.filter(k=>k.gercekGiris&&!k.gercekCikis);
         aktif.forEach(k=>satir(a,[k.konaklamaId,misafir(k),k.rezervasyon?.oda?.odaNumarasi,k.gercekGiris,buton('İşlem Seç',()=>{alan('hizmet','konaklamaId',k.konaklamaId);alan('checkout','konaklamaId',k.konaklamaId);document.querySelector('#hizmet').scrollIntoView({behavior:'smooth'});})]));
         if(!aktif.length)bos(a,5);
         const secim=document.querySelector('#hizmet select'),eski=secim.value;secim.replaceChildren(new Option('Seçiniz',''));hizmetler.forEach(h=>secim.add(new Option(h.hizmetAdi+' · '+para(h.birimFiyat),h.ekHizmetId)));secim.value=eski;
         const o=document.querySelector('#odemeler');o.replaceChildren();odemeler.forEach(p=>satir(o,[p.odemeId,p.konaklama?.konaklamaId,para(p.tutar),p.odemeTuru,p.tarih]));if(!odemeler.length)bos(o,5);
+        const odalar = await apiIstek('/viewler/oda-durum-son-temizlik');
+const odaSec = document.querySelector('#temizlik select');
+const temizlenecekler = odalar.filter(oda => oda.Durum === 'Temizlikte');
+
+odaSec.replaceChildren(new Option(
+    temizlenecekler.length ? 'Oda seçin' : 'Temizlikte oda yok', ''
+));
+
+for (const oda of temizlenecekler) {
+    odaSec.add(new Option(oda.OdaNumarasi, oda.OdaID));
+}
     }catch(h){panelMesaj(durum,hataMetni(h),'error');}
 }
 async function islem(form,fn,mesaj){
@@ -38,3 +88,12 @@ function sonucGoster(veri){const hedef=document.querySelector('#tutar');hedef.re
 document.querySelector('#hesapla').onclick=async()=>{const input=document.querySelector('#checkout').elements.konaklamaId;if(!izin()||!input.reportValidity())return;try{sonucGoster(await apiIstek('/prosedurler/toplam-tutar/'+input.value));}catch(h){panelMesaj(durum,hataMetni(h),'error');}};
 document.querySelector('#checkout').onsubmit=e=>{e.preventDefault();if(!confirm('Çıkış ve ödeme kaydı oluşturulsun mu?'))return;islem(e.target,async v=>sonucGoster(await apiIstek('/konaklamalar/'+v.konaklamaId+'/cikis?'+new URLSearchParams({odemeTuru:v.odemeTuru}),{method:'POST'})),'Check-out ve ödeme tamamlandı.');};
 if(izin())yenile();else{panelMesaj(durum,'Resepsiyon hesabıyla giriş yapmalısınız.','error');document.querySelectorAll('main button,main input,main select').forEach(e=>e.disabled=true);['gunluk','aktif','odemeler'].forEach((id,i)=>bos(document.getElementById(id),[7,5,5][i],'Giriş yapıldığında veriler gösterilecek.'));}
+document.querySelector('#temizlik').onsubmit = e => {
+    e.preventDefault();
+    if (!confirm('Seçilen odanın temizliği tamamlandı mı?')) return;
+
+    islem(e.target, v => apiIstek(
+        '/temizlik-kayitlari/tamamla?' + new URLSearchParams(v),
+        { method: 'POST' }
+    ), 'Temizlik kaydedildi. Oda artık boş.');
+};

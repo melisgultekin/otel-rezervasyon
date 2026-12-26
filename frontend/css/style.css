@@ -59,3 +59,90 @@
 @media(max-width:1000px){.header nav{font-size:13px;gap:13px}.header .brand{font-size:21px}.hero-copy{max-width:550px}}
 @media(max-width:760px){.header{background:#173326;padding:10px 5%}.header .brand{font-size:19px}.header nav{font-size:16px}.hero{height:560px}.hero-copy{height:100%;margin-left:9%;max-width:82%;padding:85px 0 70px}.hero h1{font-size:clamp(37px,8vw,55px)}.hero-copy>p:not(.eyebrow){font-size:17px}.slide>img{object-position:65% center}.shade{background:linear-gradient(90deg,#0a211ad0,#0a211a48)}.dots{bottom:54px;left:9%}.booking-wrap{width:94%}.booking{padding:15px;gap:12px}.features{margin-top:20px}.section-heading h2{font-size:36px}.section-heading h2::before,.section-heading h2::after{width:20px;margin:0 8px}.room-photo{aspect-ratio:1.65}.spa{grid-template-columns:1fr}.spa-copy{padding:24px 6%}}
 @media(prefers-reduced-motion:reduce){.slide.active{animation:none}.room-card:hover .room-photo>img{transform:none}}
+/* Hakkımızda bölümü */
+
+.about {
+    max-width: 1180px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 55px;
+    text-align: left;
+    padding: 70px 0;
+}
+
+.about-photo {
+    height: 420px;
+    overflow: hidden;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px #0002;
+}
+
+.about-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s ease;
+}
+
+.about-photo:hover img {
+    transform: scale(1.04);
+}
+
+.about-content h2 {
+    font-size: clamp(32px, 4vw, 48px);
+    color: var(--green);
+    line-height: 1.2;
+    margin-bottom: 25px;
+}
+
+.about-content p:not(.eyebrow) {
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.8;
+    margin-bottom: 20px;
+}
+
+.about-content .green-btn {
+    margin-top: 10px;
+}
+
+.about-values {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--gold);
+    padding-top: 25px;
+    text-align: center;
+}
+
+.about-values div {
+    font-family: Georgia, serif;
+    font-size: 22px;
+    color: var(--green);
+    border-right: 1px solid var(--gold);
+    padding: 10px;
+}
+
+.about-values div:last-child {
+    border-right: none;
+}
+
+/* Mobil uyumluluk */
+
+@media (max-width: 760px) {
+    .about {
+        grid-template-columns: 1fr;
+        gap: 25px;
+        padding: 40px 0;
+    }
+
+    .about-photo {
+        height: 300px;
+    }
+
+    .about-values div {
+        font-size: 15px;
+        padding: 8px;
+    }
+}
