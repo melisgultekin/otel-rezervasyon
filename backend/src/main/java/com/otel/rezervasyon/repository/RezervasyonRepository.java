@@ -7,4 +7,8 @@ import java.util.List;
 public interface RezervasyonRepository extends JpaRepository<Rezervasyon, Integer> {
 
     List<Rezervasyon> findByMisafir_MisafirId(Integer misafirId);
+    boolean existsByOda_OdaIdAndDurumInAndCikisTarihiAfter(
+            Integer odaId,
+            List<String> durumlar,
+            java.time.LocalDate bugun);
 }

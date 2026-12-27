@@ -6,6 +6,7 @@ import com.otel.rezervasyon.repository.OdaRepository;
 import com.otel.rezervasyon.repository.OdaTipiRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.otel.rezervasyon.repository.RezervasyonRepository;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -16,11 +17,15 @@ public class OdaService {
 
     private final OdaRepository repository;
     private final OdaTipiRepository odaTipiRepository;
+    private final RezervasyonRepository rezervasyonRepository;
 
     public OdaService(OdaRepository repository,
-                      OdaTipiRepository odaTipiRepository) {
+                      OdaTipiRepository odaTipiRepository,
+                      RezervasyonRepository rezervasyonRepository) {
+
         this.repository = repository;
         this.odaTipiRepository = odaTipiRepository;
+        this.rezervasyonRepository = rezervasyonRepository;
     }
 
     public List<Oda> listele() {
@@ -47,6 +52,37 @@ public class OdaService {
 
     public Oda guncelle(Integer id, Oda oda) {
         Oda mevcut = getir(id);
+
+        String durum = oda.getDurum();
+
+        if (durum != null && !durum.equals(mevcut.getDurum())) {
+
+            if ("Bos".equals(mevcut.getDurum())
+                    && "Bakimda".equals(durum)) {
+
+                if (rezervasyonRepository
+                        .existsByOda_OdaIdAndDurumInAndCikisTarihiAfter(
+                                id,
+                                List.of("Beklemede", "Onayli"),
+                                java.time.LocalDate.now(
+                                        java.time.ZoneId.of("Europe/Istanbul")))) {
+
+                    throw new IllegalArgumentException(
+                            "Rezervasyonu olan oda bakıma alınamaz.");
+                }
+
+                mevcut.setDurum("Bakimda");
+
+            } else if ("Bakimda".equals(mevcut.getDurum())
+                    && "Bos".equals(durum)) {
+
+                mevcut.setDurum("Bos");
+
+            } else {
+                throw new IllegalArgumentException(
+                        "Geçersiz oda durumu değişikliği.");
+            }
+        }
 
         mevcut.setOdaNumarasi(oda.getOdaNumarasi());
         mevcut.setKat(oda.getKat());

@@ -54,7 +54,11 @@ public class KonaklamaService {
             throw new IllegalArgumentException(
                     "Rezervasyon onayli olmalidir.");
         }
-
+        if (!rezervasyon.getGirisTarihi().equals(
+                java.time.LocalDate.now(java.time.ZoneId.of("Europe/Istanbul")))) {
+            throw new IllegalArgumentException(
+                    "Check-in yalnızca rezervasyonun giriş gününde yapılabilir.");
+        }
         if (!"Bos".equals(rezervasyon.getOda().getDurum())) {
             throw new IllegalArgumentException("Oda girise uygun degil.");
         }

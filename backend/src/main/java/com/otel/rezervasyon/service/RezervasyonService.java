@@ -128,7 +128,14 @@ public class RezervasyonService {
 
             throw new IllegalArgumentException("Tarihler gecersiz.");
         }
+        if (kaynak.getGirisTarihi().isBefore(
+                java.time.LocalDate.now(java.time.ZoneId.of("Europe/Istanbul")))) {
+            throw new IllegalArgumentException("Giriş tarihi geçmişte olamaz.");
+        }
 
+        if ("Bakimda".equals(oda.getDurum())) {
+            throw new IllegalArgumentException("Bakımdaki oda rezerve edilemez.");
+        }
         if (kaynak.getKisiSayisi() == null
                 || kaynak.getKisiSayisi() <= 0
                 || kaynak.getKisiSayisi() > oda.getOdaTipi().getKapasite()) {
