@@ -29,3 +29,27 @@ BEGIN
     END
 END;
 GO
+USE OtelRezervasyon;
+GO
+
+CREATE OR ALTER TRIGGER dbo.TR_SezonFiyati_Cakisma
+ON dbo.SezonFiyati
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        JOIN dbo.SezonFiyati s WITH (UPDLOCK, HOLDLOCK)
+          ON i.OdaTipiID = s.OdaTipiID
+         AND i.SezonFiyatiID <> s.SezonFiyatiID
+         AND i.BaslangicTarihi < s.BitisTarihi
+         AND i.BitisTarihi > s.BaslangicTarihi
+    )
+    BEGIN
+        THROW 55001, N'Bu oda tipinde sezon tarihleri çakışıyor.', 1;
+    END
+END;
+GO
