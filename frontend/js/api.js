@@ -12,6 +12,12 @@ async function apiIstek(yol, secenekler = {}) {
     if (!yanit.ok) {
         const hata = new Error('API hatası: ' + yanit.status);
         hata.status = yanit.status;
+        try {
+    const veri = await yanit.json();
+    hata.mesaj = veri.mesaj;
+} catch {
+    hata.mesaj = null;
+}
         throw hata;
     }
     return yanit.status === 204 ? null : yanit.json();

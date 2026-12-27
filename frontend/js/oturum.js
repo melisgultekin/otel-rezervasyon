@@ -20,6 +20,8 @@ function panelMesaj(el,metin,tur='') {
     el.className = 'message ' + tur;
 }
 function hataMetni(hata) {
+    if (hata.mesaj && [400, 409].includes(hata.status))
+    return hata.mesaj;
     if (hata.status === 401) return 'Oturum geçersiz veya e-posta / şifre hatalı.';
     if (hata.status === 403) return 'Bu işlem için yetkiniz yok.';
     if (hata.status) return 'İşlem tamamlanamadı (HTTP '+hata.status+'). Girilen bilgileri kontrol edin.';

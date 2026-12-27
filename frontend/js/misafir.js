@@ -13,6 +13,8 @@ function misafirMesaj(el,metin,tur='',girisLinki=false){
     if(girisLinki){const a=document.createElement('a');a.href='giris.html';a.textContent=' Giriş Yap →';el.append(a);}
 }
 function misafirHata(hata){
+    if (hata.mesaj && [400, 409].includes(hata.status))
+    return hata.mesaj;
     if(hata.status===401||hata.status===403)return 'Misafir hesabınızla yeniden giriş yapın.';
     if(hata.status===400||hata.status===409||hata.status===500)return 'İşlem tamamlanamadı. Tarih, müsaitlik ve rezervasyon durumunu kontrol edin.';
     if(hata.status===404)return 'Kayıt bulunamadı.';
