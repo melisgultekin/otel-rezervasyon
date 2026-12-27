@@ -23,6 +23,17 @@ VALUES
 (N'301',3,2,N'Bos'), (N'302',3,2,N'Bos'), (N'303',3,3,N'Bos'), (N'304',3,3,N'Bos'), (N'305',3,4,N'Bos'),
 (N'401',4,1,N'Bos'), (N'402',4,5,N'Bos'), (N'403',4,2,N'Bos'), (N'404',4,3,N'Bos'), (N'405',4,4,N'Bos');
 GO
+INSERT INTO SezonFiyati
+    (OdaTipiID, BaslangicTarihi, BitisTarihi, GecelikFiyat)
+SELECT s.OdaTipiID,
+       DATEADD(YEAR, yil.n, s.BaslangicTarihi),
+       DATEADD(YEAR, yil.n, s.BitisTarihi),
+       s.GecelikFiyat
+FROM SezonFiyati s
+CROSS JOIN (VALUES (1), (2)) AS yil(n)
+WHERE s.BaslangicTarihi >= '20250101'
+  AND s.BitisTarihi <= '20260101';
+GO
 
 INSERT INTO SezonFiyati (OdaTipiID, BaslangicTarihi, BitisTarihi, GecelikFiyat)
 VALUES
