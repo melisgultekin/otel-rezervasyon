@@ -30,9 +30,9 @@ public class KonaklamaController {
     @PostMapping("/giris")
     public Konaklama girisYap(
             @RequestParam Integer rezervasyonId,
-            @RequestParam Integer personelId) {
+            java.security.Principal principal) {
 
-        return service.girisYap(rezervasyonId, personelId);
+        return service.girisYap(rezervasyonId, principal.getName());
     }
 
     @PostMapping("/{id}/cikis")

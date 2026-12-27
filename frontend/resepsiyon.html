@@ -21,7 +21,7 @@
         </table>
     </div>
 </section>
-<section class="panel-card"><h2>Misafir Girişi (Check-in)</h2><form id="checkin" class="form-grid"><label>Rezervasyon ID<input name="rezervasyonId" type="number" min="1" required></label><label>Personel ID<input name="personelId" type="number" min="1" required></label><button type="submit">Giriş Yap</button></form></section>
+<section class="panel-card"><h2>Misafir Girişi (Check-in)</h2><form id="checkin" class="form-grid"><label>Rezervasyon ID<input name="rezervasyonId" type="number" min="1" required></label><button type="submit">Giriş Yap</button></form></section>
 <section class="panel-card"><h2>Aktif Konaklamalar</h2><div class="table-wrap"><table><thead><tr><th>Konaklama ID</th><th>Misafir</th><th>Oda</th><th>Gerçek giriş</th><th>İşlem</th></tr></thead><tbody id="aktif"></tbody></table></div></section>
 <section class="panel-card"><h2>Ek Hizmet Ekle</h2><form id="hizmet" class="form-grid"><label>Konaklama ID<input name="konaklamaId" type="number" min="1" required></label><label>Ek hizmet<select name="ekHizmetId" required><option value="">Seçiniz</option></select></label><label>Adet<input name="adet" type="number" min="1" value="1" required></label><button>Hizmet Ekle</button></form></section>
 <section class="panel-card"><h2>Çıkış ve Ödeme (Check-out)</h2><form id="checkout" class="form-grid"><label>Konaklama ID<input name="konaklamaId" type="number" min="1" required></label><label>Ödeme Türü<select name="odemeTuru"><option>Nakit</option><option>Kart</option></select></label><button type="button" id="hesapla" class="secondary">Toplam Tutarı Gör</button><button type="submit">Çıkış ve Ödeme</button></form><div id="tutar" class="metrics"></div></section>

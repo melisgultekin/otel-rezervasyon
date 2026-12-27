@@ -7,6 +7,8 @@ import org.springframework.dao.DataAccessException;
 
 import java.util.Map;
 import java.util.NoSuchElementException;
+import org.springframework.http.ResponseEntity;
+import java.sql.SQLException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -27,19 +29,37 @@ public class GlobalExceptionHandler {
         return Map.of("mesaj", ex.getMessage());
     }
 
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    @ResponseStatus(HttpStatus.CONFLICT)
-    public Map<String, String> veriButunluguHatasi() {
-
-        return Map.of("mesaj",
-                "Islem veritabani kurallari nedeniyle gerceklestirilemedi.");
-    }
-
     @ExceptionHandler(DataAccessException.class)
-    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public Map<String, String> veritabaniHatasi() {
+    public ResponseEntity<Map<String, String>> veritabaniHatasi(
+            DataAccessException ex) {
 
-        return Map.of("mesaj",
-                "Veritabani islemi gerceklestirilemedi.");
+        Throwable neden = ex;
+
+        while (neden != null) {
+            if (neden instanceof SQLException sql) {
+
+                if (sql.getErrorCode() == 50001) {
+                    return ResponseEntity.status(409).body(
+                            Map.of("mesaj",
+                                    "Bu oda seçilen tarihlerde zaten rezerve edilmiş."));
+                }
+
+                if (sql.getErrorCode() == 55001) {
+                    return ResponseEntity.status(409).body(
+                            Map.of("mesaj",
+                                    "Bu oda tipinin sezon tarihleri çakışıyor."));
+                }
+            }
+
+            neden = neden.getCause();
+        }
+
+        if (ex instanceof DataIntegrityViolationException) {
+            return ResponseEntity.status(409).body(
+                    Map.of("mesaj", "Veri bütünlüğü hatası."));
+        }
+
+        return ResponseEntity.status(500).body(
+                Map.of("mesaj", "Veritabanı işlemi gerçekleştirilemedi."));
     }
 }

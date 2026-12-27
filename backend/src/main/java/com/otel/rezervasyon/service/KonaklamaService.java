@@ -16,18 +16,18 @@ public class KonaklamaService {
 
     private final KonaklamaRepository repository;
     private final RezervasyonRepository rezervasyonRepository;
-    private final PersonelRepository personelRepository;
+    private final KullaniciRepository kullaniciRepository;
     private final JdbcTemplate jdbcTemplate;
 
     public KonaklamaService(
             KonaklamaRepository repository,
             RezervasyonRepository rezervasyonRepository,
-            PersonelRepository personelRepository,
+            KullaniciRepository kullaniciRepository,
             JdbcTemplate jdbcTemplate) {
 
         this.repository = repository;
         this.rezervasyonRepository = rezervasyonRepository;
-        this.personelRepository = personelRepository;
+        this.kullaniciRepository = kullaniciRepository;
         this.jdbcTemplate = jdbcTemplate;
     }
 
@@ -43,7 +43,7 @@ public class KonaklamaService {
 
     @Transactional
     public Konaklama girisYap(Integer rezervasyonId,
-                              Integer personelId) {
+                              String eposta) {
 
         Rezervasyon rezervasyon = rezervasyonRepository
                 .findById(rezervasyonId)
@@ -63,10 +63,13 @@ public class KonaklamaService {
             throw new IllegalArgumentException("Oda girise uygun degil.");
         }
 
-        Personel personel = personelRepository
-                .findById(personelId)
-                .orElseThrow(() ->
-                        new NoSuchElementException("Personel bulunamadi."));
+        Personel personel = kullaniciRepository.findByEposta(eposta)
+                .filter(k -> "Resepsiyon".equals(k.getRol())
+                        || "Yonetici".equals(k.getRol()))
+                .map(Kullanici::getPersonel)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.FORBIDDEN,
+                        "Personel hesabı gerekli."));
 
         Konaklama konaklama = repository
                 .findByRezervasyon_RezervasyonId(rezervasyonId)
