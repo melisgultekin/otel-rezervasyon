@@ -14,7 +14,7 @@ async function yenile(){
     try{
         const [gunluk,konaklamalar,hizmetler,odemeler]=await Promise.all([apiIstek('/viewler/bugun-giris-cikis'),apiIstek('/konaklamalar'),apiIstek('/ek-hizmetler'),apiIstek('/odemeler')]);
         const g=document.querySelector('#gunluk');g.replaceChildren();
-        gunluk.forEach(r=>satir(g,[r.RezervasyonID,[r.Ad,r.Soyad].join(' '),r.OdaNumarasi,r.GirisTarihi,r.CikisTarihi,r.Durum,r.Islem==='Bugün Giriş'&&r.Durum==='Onayli'?buton('Check-in',()=>{alan('checkin','rezervasyonId',r.RezervasyonID);document.querySelector('#checkin').scrollIntoView({behavior:'smooth'});}):r.Islem]));
+        gunluk.forEach(r=>satir(g,[r.RezervasyonID,[r.Ad,r.Soyad].join(' '),r.OdaNumarasi,new Date(r.GirisTarihi).toLocaleDateString('tr-TR',{timeZone:'Europe/Istanbul'}),new Date(r.CikisTarihi).toLocaleDateString('tr-TR',{timeZone:'Europe/Istanbul'}),r.Durum,r.Islem==='Bugün Giriş'&&r.Durum==='Onayli'?buton('Check-in',()=>{alan('checkin','rezervasyonId',r.RezervasyonID);document.querySelector('#checkin').scrollIntoView({behavior:'smooth'});}):r.Islem]));
         if(!gunluk.length)bos(g,7);
         const liste = document.querySelector('#bekleyenler');
 liste.replaceChildren();
