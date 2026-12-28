@@ -303,8 +303,16 @@ VALUES
 GO
 
 -- 2026 ve 2027 için 2025'in örnek sezon fiyatlarını kullan
-INSERT INTO SezonFiyati
-    (OdaTipiID, BaslangicTarihi, BitisTarihi, GecelikFiyat)
+INSERT INTO SezonFiyati (OdaTipiID, BaslangicTarihi, BitisTarihi, GecelikFiyat)
+VALUES
+(1,'2025-01-01','2025-04-01',1600),(1,'2025-04-01','2025-09-01',2100),(1,'2025-09-01','2026-01-01',1800),
+(2,'2025-01-01','2025-04-01',2300),(2,'2025-04-01','2025-09-01',3000),(2,'2025-09-01','2026-01-01',2600),
+(3,'2025-01-01','2025-04-01',3800),(3,'2025-04-01','2025-09-01',4800),(3,'2025-09-01','2026-01-01',4200),
+(4,'2025-01-01','2025-04-01',2800),(4,'2025-04-01','2025-09-01',3600),(4,'2025-09-01','2026-01-01',3200),
+(5,'2025-01-01','2025-04-01',1200),(5,'2025-04-01','2025-09-01',1600),(5,'2025-09-01','2026-01-01',1400);
+GO
+
+INSERT INTO SezonFiyati (OdaTipiID, BaslangicTarihi, BitisTarihi, GecelikFiyat)
 SELECT s.OdaTipiID,
        DATEADD(YEAR, yil.n, s.BaslangicTarihi),
        DATEADD(YEAR, yil.n, s.BitisTarihi),
@@ -313,14 +321,6 @@ FROM SezonFiyati s
 CROSS JOIN (VALUES (1), (2)) AS yil(n)
 WHERE s.BaslangicTarihi >= '20250101'
   AND s.BitisTarihi <= '20260101';
-GO
-INSERT INTO SezonFiyati (OdaTipiID, BaslangicTarihi, BitisTarihi, GecelikFiyat)
-VALUES
-(1,'2025-01-01','2025-04-01',1600),(1,'2025-04-01','2025-09-01',2100),(1,'2025-09-01','2026-01-01',1800),
-(2,'2025-01-01','2025-04-01',2300),(2,'2025-04-01','2025-09-01',3000),(2,'2025-09-01','2026-01-01',2600),
-(3,'2025-01-01','2025-04-01',3800),(3,'2025-04-01','2025-09-01',4800),(3,'2025-09-01','2026-01-01',4200),
-(4,'2025-01-01','2025-04-01',2800),(4,'2025-04-01','2025-09-01',3600),(4,'2025-09-01','2026-01-01',3200),
-(5,'2025-01-01','2025-04-01',1200),(5,'2025-04-01','2025-09-01',1600),(5,'2025-09-01','2026-01-01',1400);
 GO
 
 INSERT INTO Misafir (Ad, Soyad, TCKN_PasaportNo, Telefon, Eposta, DogumTarihi)
